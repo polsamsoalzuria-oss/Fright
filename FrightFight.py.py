@@ -1,7 +1,4 @@
-from api_login import *
 import pygame
-
-app="fright"
 
 pygame.init()
 ANCHO = 1536
@@ -20,19 +17,19 @@ ANCHO, ALTO = 1536, 797
 NEGRO, BLANCO = (0, 0, 0), (255, 255, 255)
 
 
-def dibujar_menu(screen, fuente, botones):
-    screen.fill(BLANCO)
-    for boton, texto in botones:
-        pygame.draw.rect(screen, NEGRO, boton)
-        imagen = fuente.render(texto, True, BLANCO)
-        screen.blit(imagen, imagen.get_rect(center=boton.center))
+def dibujar_menu(screen, fuente, portada, boton_start):
+    screen.fill(NEGRO)
+    screen.blit(portada, portada.get_rect(midtop=(ANCHO // 2, 20)))
+    pygame.draw.rect(screen, (180, 0, 0), boton_start, border_radius=12)
+    texto = fuente.render("START", True, BLANCO)
+    screen.blit(texto, texto.get_rect(center=boton_start.center))
 
 
 
 def actualizar_juego(player, suelo, velocidad_y, en_el_suelo, dt):
     teclas = pygame.key.get_pressed()
-    if teclas[pygame.K_a]:
 
+    if teclas[pygame.K_a]:
         player.x -= 300 * dt
     if teclas[pygame.K_d]:
         player.x += 300 * dt
@@ -47,18 +44,17 @@ def actualizar_juego(player, suelo, velocidad_y, en_el_suelo, dt):
         player.bottom, velocidad_y, en_el_suelo = suelo.top, 0, True
     player.left = max(0, player.left)
     player.right = min(ANCHO, player.right)
+    player_puño.topleft = (player.x - player_puño.width, player.y)
     return velocidad_y, en_el_suelo
 
 
-    screen.fill((0, 0, 0))
-
-
-def dibujar_juego(screen, suelo, player, fredbear):
+def dibujar_juego(screen, suelo, player, fredbear, mostrar_puño):
     screen.fill(NEGRO)
 
     pygame.draw.rect(screen, (100, 65, 35), suelo)
     screen.blit(fredbear, player)
-    screen.blit(fredbear_puño, player_puño)
+    if mostrar_puño:
+        screen.blit(fredbear_puño, player_puño)
 
 
 def main():
@@ -66,15 +62,15 @@ def main():
     screen = pygame.display.set_mode((ANCHO, ALTO))
     pygame.display.set_caption("Fright Fight")
     clock = pygame.time.Clock()
-    fuente = pygame.font.Font(None, 48)
+    fuente = pygame.font.Font(None, 64)
+    portada = pygame.image.load("FRIGHT-FIGHT-13-11-2026.png").convert_alpha()
+    portada = pygame.transform.smoothscale(portada, (600, 450))
     fredbear = pygame.image.load("fredbearv2.png")
     player = pygame.Rect(100, 300, *fredbear.get_size())
     suelo = pygame.Rect(0, 650, ANCHO, ALTO - 650)
-    botones = [
-        (pygame.Rect((ANCHO - 320) // 2, y, 320, 70), texto)
-        for y, texto in ((260, "START"), (360, "REGISTRARSE"), (460, "INICIAR SESION"))
-    ]
+    boton_start = pygame.Rect((ANCHO - 320) // 2, 500, 320, 80)
     estado, velocidad_y, en_el_suelo = "menu", 0, False
+    puño_hasta = 0
     ejecutando = True
 
     while ejecutando:
@@ -83,16 +79,22 @@ def main():
             if event.type == pygame.QUIT:
                 ejecutando = False
             elif estado == "menu" and event.type == pygame.MOUSEBUTTONDOWN:
-                if botones[0][0].collidepoint(event.pos):
+                if boton_start.collidepoint(event.pos):
                     estado = "juego"
+            elif estado == "juego" and event.type == pygame.KEYDOWN:
+                if event.key == pygame.K_e:
+                    puño_hasta = pygame.time.get_ticks() + 300
 
         if estado == "menu":
-            dibujar_menu(screen, fuente, botones)
+            dibujar_menu(screen, fuente, portada, boton_start)
         else:
             velocidad_y, en_el_suelo = actualizar_juego(
                 player, suelo, velocidad_y, en_el_suelo, dt
             )
-            dibujar_juego(screen, suelo, player, fredbear)
+            dibujar_juego(
+                screen, suelo, player, fredbear,
+                pygame.time.get_ticks() < puño_hasta,
+            )
         pygame.display.flip()
 
     pygame.quit()
