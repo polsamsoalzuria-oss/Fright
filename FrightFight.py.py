@@ -57,7 +57,7 @@ def dibujar_juego(screen, suelo, player, fredbear, mostrar_puño):
         screen.blit(fredbear_puño, player_puño)
 
 
-def main():
+def main(): 
     pygame.init()
     screen = pygame.display.set_mode((ANCHO, ALTO))
     pygame.display.set_caption("Fright Fight")
